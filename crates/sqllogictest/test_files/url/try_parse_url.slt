@@ -325,3 +325,42 @@ query T
 SELECT try_parse_url(NULL, NULL, NULL);
 ----
 NULL
+
+# A key with any part other than QUERY returns NULL, as in Spark
+query TTTT
+SELECT try_parse_url('http://spark.apache.org/path?query=1'::string, 'HOST'::string, 'query'::string),
+       try_parse_url('http://spark.apache.org/path?query=1'::string, 'PATH'::string, 'query'::string),
+       try_parse_url('http://spark.apache.org/path?query=1'::string, 'PROTOCOL'::string, 'query'::string),
+       try_parse_url('http://spark.apache.org/path?query=1'::string, 'QUERY'::string, 'query'::string);
+----
+NULL NULL NULL 1
+
+query TTTT
+SELECT try_parse_url('http://user:pw@spark.apache.org:8080/path?query=1#Ref'::string, 'REF'::string, 'query'::string),
+       try_parse_url('http://user:pw@spark.apache.org:8080/path?query=1#Ref'::string, 'FILE'::string, 'query'::string),
+       try_parse_url('http://user:pw@spark.apache.org:8080/path?query=1#Ref'::string, 'AUTHORITY'::string, 'query'::string),
+       try_parse_url('http://user:pw@spark.apache.org:8080/path?query=1#Ref'::string, 'USERINFO'::string, 'query'::string);
+----
+NULL NULL NULL NULL
+
+# The same for a schemeless URL
+query TTT
+SELECT try_parse_url('/path?query=1#Ref'::string, 'PATH'::string, 'query'::string),
+       try_parse_url('/path?query=1#Ref'::string, 'REF'::string, 'query'::string),
+       try_parse_url('/path?query=1#Ref'::string, 'QUERY'::string, 'query'::string);
+----
+NULL NULL 1
+
+# Array input: the check applies per row
+query T
+SELECT try_parse_url(column1, column2, column3)
+FROM VALUES
+('http://spark.apache.org/path?query=1'::string, 'HOST'::string, 'query'::string),
+('http://spark.apache.org/path?query=1'::string, 'QUERY'::string, 'query'::string),
+('/path?query=1'::string, 'PATH'::string, 'query'::string),
+('/path?query=1'::string, 'QUERY'::string, 'query'::string);
+----
+NULL
+1
+NULL
+1
