@@ -386,6 +386,9 @@ mod tests {
 
         let got_c = ParseUrl::parse("https://ex.com/p?a=1&b=2", "QUERY", Some("c"))?;
         assert_eq!(got_c, None);
+
+        let got_host = ParseUrl::parse("https://ex.com/p?a=1&b=2", "HOST", Some("a"))?;
+        assert_eq!(got_host, None);
         Ok(())
     }
 
